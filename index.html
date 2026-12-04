@@ -34,16 +34,6 @@ table{width:100%;border-collapse:collapse;background:white}th,td{padding:11px 12
   <div class="logo">RAION CONNECT</div><h1>Warehouse Stock Control</h1><p class="muted">Sign in to access your shared RCX warehouse workspace.</p>
   <div id="loginMsg" class="notice hidden"></div>
   <form id="loginForm"><label>Email address</label><input id="email" type="email" required autocomplete="username" placeholder="name@company.co.za"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><div style="margin-top:18px"><button style="width:100%">Sign in</button></div></form>
-  <button type="button" class="secondary" id="forgotPassword" style="width:100%;margin-top:10px">Forgot password?</button>
-  <div id="forgotPanel" class="hidden">
-   <p class="muted">Enter your RCX account email address. Supabase will send you a secure password-reset link.</p>
-   <form id="resetEmailForm"><label>Email address</label><input id="resetEmail" type="email" required autocomplete="email" placeholder="name@company.co.za"><div style="margin-top:14px"><button style="width:100%">Send reset email</button></div></form>
-   <button type="button" class="secondary" id="backToLogin" style="width:100%;margin-top:10px">Back to sign in</button>
-  </div>
-  <div id="newPasswordPanel" class="hidden">
-   <p class="muted">Choose a new password for your RCX Warehouse account.</p>
-   <form id="newPasswordForm"><label>New password</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"><label>Confirm new password</label><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"><div style="margin-top:14px"><button style="width:100%">Save new password</button></div></form>
-  </div>
   <p class="muted" style="font-size:12px;margin-top:16px">Accounts are created by the system administrator. Public registration is disabled.</p>
  </div>
 </div>
@@ -146,50 +136,8 @@ function subscribe(){if(realtime)sb.removeChannel(realtime);realtime=sb.channel(
 async function startApp(){try{await loadProfile();$("login").style.display="none";$("app").style.display="block";await loadAll();subscribe()}catch(e){$("app").style.display="none";$("login").style.display="grid";msg($("loginMsg"),e.message,"error")}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();msg($("loginMsg"),"Signing in…");let {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg($("loginMsg"),error.message,"error");return}user=(await sb.auth.getUser()).data.user;await startApp()});
 $("logout").onclick=async()=>{if(realtime)sb.removeChannel(realtime);await sb.auth.signOut();location.reload()};
-sb.auth.getSession().then(async({data})=>{if(data.session&&!passwordRecoveryMode){user=data.session.user;await startApp()}});
-let passwordRecoveryMode=false;
-sb.auth.onAuthStateChange((event,session)=>{
- if(event==="PASSWORD_RECOVERY"){
-  passwordRecoveryMode=true;
-  $("app").style.display="none";$("login").style.display="grid";
-  $("loginForm").classList.add("hidden");$("forgotPassword").classList.add("hidden");
-  $("forgotPanel").classList.add("hidden");$("newPasswordPanel").classList.remove("hidden");
-  msg($("loginMsg"),"Password reset link verified. Please choose a new password.","success");
- }
- if(!session && event==="SIGNED_OUT"){
-  $("app").style.display="none";$("login").style.display="grid";
- }
-});
-$("forgotPassword").onclick=()=>{
- $("loginForm").classList.add("hidden");$("forgotPassword").classList.add("hidden");
- $("forgotPanel").classList.remove("hidden");$("resetEmail").value=$("email").value.trim();
- $("loginMsg").classList.add("hidden");
-};
-$("backToLogin").onclick=()=>{
- $("forgotPanel").classList.add("hidden");$("loginForm").classList.remove("hidden");
- $("forgotPassword").classList.remove("hidden");$("loginMsg").classList.add("hidden");
-};
-$("resetEmailForm").onsubmit=async e=>{
- e.preventDefault();
- const email=$("resetEmail").value.trim();
- const redirectTo=window.location.origin+window.location.pathname;
- const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});
- if(error){msg($("loginMsg"),error.message,"error");return}
- msg($("loginMsg"),"If this email belongs to an RCX account, a password-reset email has been sent. Check your inbox and spam folder.","success");
-};
-$("newPasswordForm").onsubmit=async e=>{
- e.preventDefault();
- const password=$("newPassword").value;
- if(password!==$("confirmPassword").value){msg($("loginMsg"),"The two passwords do not match.","error");return}
- if(password.length<8){msg($("loginMsg"),"Please use at least 8 characters.","error");return}
- const {error}=await sb.auth.updateUser({password});
- if(error){msg($("loginMsg"),error.message,"error");return}
- await sb.auth.signOut();
- passwordRecoveryMode=false;
- $("newPasswordPanel").classList.add("hidden");$("loginForm").classList.remove("hidden");
- $("forgotPassword").classList.remove("hidden");$("password").value="";
- msg($("loginMsg"),"Your password has been updated. You can now sign in with your new password.","success");
-};
+sb.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await startApp()}});
+sb.auth.onAuthStateChange((_event,session)=>{if(!session){$("app").style.display="none";$("login").style.display="grid"}});
 $("addProduct").onclick=()=>{if(!isAdmin())return;modal("Add product",productForm());};
 function productForm(p={}){return `<form id="productForm"><div class="formgrid">
 <div><label>SKU *</label><input name="sku" required value="${esc(p.sku||"")}" ${p.id?"readonly":""}></div><div><label>Product name *</label><input name="name" required value="${esc(p.name||"")}"></div>
